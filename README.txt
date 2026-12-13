@@ -11,4 +11,4 @@ Components and sources:
 https://github.com/yt-dlp/yt-dlp/releases/latest
 https://github.com/denoland/deno/releases/latest
 https://www.gyan.dev/ffmpeg/builds/ (essentials, GPL, https://ffmpeg.org/releases/)
-Build on Windows from source: go build -ldflags="-H windowsgui" -o ../Nigun.exe main.go hide_windows.go unpack.go
+Build on Windows from source: go build -ldflags="-H windowsgui" -o ../Nigun.exe main.go hide_windows.go unpack.go playlist.go

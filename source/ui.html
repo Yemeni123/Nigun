@@ -2,10 +2,13 @@
 <style>
 *{box-sizing:border-box}body{background:radial-gradient(ellipse at 80% 0,#253342,transparent 55%),#10131b;color:#f5f7ff;font:16px "Segoe UI",Arial;margin:0;min-height:100vh}main{max-width:740px;margin:auto;padding:6vh 18px}header,.row{display:flex;align-items:center;gap:14px}header{justify-content:space-between;color:#abb5cc}b{color:#77efd2;font-size:25px}h1{font-size:clamp(28px,6vw,42px);margin:38px 0 10px;letter-spacing:-1px}p,label,footer{color:#b7c1d5}section{margin:26px 0 14px;background:#1b202c;border:1px solid #363e50;border-radius:24px;padding:24px;box-shadow:0 20px 55px #0003}input,select,button,a{font:inherit;color:inherit;border-radius:11px;padding:13px;border:1px solid #394153;background:#121722;min-width:0}input,select,label{width:100%;display:block}input,select,.row{margin-top:8px}input,select{color:white;outline-color:#73e8d2}button,a{cursor:pointer;font-weight:600;white-space:nowrap;background:#30394c;text-decoration:none}button:hover,a:hover{filter:brightness(1.18)}button:disabled{opacity:.55;cursor:wait}.primary{background:#77efd2;color:#102221;border:none}#url{margin:0}#load,#save{width:100%;margin-top:18px;font-size:18px}.line{border-top:1px solid #383e4d;margin:22px 0}img{width:128px;height:88px;object-fit:cover;border-radius:12px}details{margin-top:18px}summary{cursor:pointer;color:#bbcadf}#status{line-height:1.55;color:#80ead6}footer{font-size:13px;text-align:center;margin-top:32px}#direct{background:none;border:0;color:#aebfdf}progress{width:100%;accent-color:#77efd2} [hidden]{display:none!important}@media(max-width:530px){section{padding:16px}.row{gap:7px}.fields{display:block}label{margin-top:10px}img{width:80px;height:65px}}
 </style>
-<main><header><b>▥ &nbsp;ניגון</b><span>הורדה מיוטיוב &nbsp; / &nbsp; 02</span></header>
-<h1>איזה שיר להוריד?</h1><p>מדביקים קישור, בודקים את פרטי השיר ושומרים במחשב.</p>
-<section><label for=url>קישור לסרטון</label><div class=row><input id=url dir=ltr placeholder="https://youtu.be/…" type=url><button id=paste>הדבקה</button></div>
+<main><header><b>▥ &nbsp;ניגון</b><span>הורדה מיוטיוב &nbsp; / &nbsp; 1.1</span></header>
+<h1>מה להוריד?</h1><p>מדביקים קישור, בודקים את פרטי השיר ושומרים במחשב.</p>
+<section><label for=url>קישור לסרטון או לפלייליסט</label><div class=row><input id=url dir=ltr placeholder="https://youtu.be/…" type=url><button id=paste>הדבקה</button></div>
 <div class=row><label>פורמט ואיכות<select id=fmt><option value=mp3>MP3 · שמע 192 kbps</option><option value=best>MP4 · איכות מיטבית</option><option>1080</option><option>720</option><option>480</option><option>360</option></select></label></div>
+<div class=row><button id=batch style="flex:1" hidden>הורדת פלייליסט שלם ↓</button></div>
+<p id=hint hidden>כל פריט יישמר בנפרד לפי סדר הרשימה בתיקיית Downloads/Nigun. אפשר לעצור ולשמור את מה שכבר ירד.</p>
+<button id=stop hidden>עצירת ההורדה</button>
 <button class=primary id=load>זיהוי השיר ←</button>
 <div id=editor hidden><div class=line></div>
 <div class=row><img id=art alt="עטיפת השיר"><label>שם השיר ושם הקובץ<input id=title dir=auto></label></div>
@@ -13,16 +16,48 @@
 <details id=cut><summary>חיתוך קטע</summary><div class=row><label>התחלה<input id=start dir=ltr value="0:00"></label><label>סיום<input id=end dir=ltr placeholder="3:30"></label></div></details>
 <button class=primary id=save>הורדה למחשב ↓</button></div>
 <button id=direct>פתיחת המקור הישיר בדפדפן ↗</button><a id=link hidden target=_blank rel=noreferrer>פתיחה ↗</a>
-<progress hidden id=bar></progress><div role=status id=status></div></section>
+<progress hidden id=bar></progress><div style="white-space:pre-wrap;overflow-wrap:anywhere" role=status id=status></div></section>
 <footer>מבוסס על מנהל ההורדות של מרדכי פ׳ &nbsp; • &nbsp; לשימוש בתוכן המותר להורדה</footer></main>
 <script>
 const $=id=>document.getElementById(id), val=id=>$(id).value.trim(),msg=t=>$('status').textContent=t
 for(let o of [...$('fmt').options].slice(2)){o.value=o.text;o.text='MP4 · עד '+o.value+'p'}
 function reset(){$('editor').hidden=$('link').hidden=true;$('load').hidden=false;msg('')}
-$('url').oninput=reset
+function modes(){
+reset()
+let u;try{u=new URL(val('url'))}catch{}
+let list=!!u?.searchParams.get('list'),only=list&&u.pathname.startsWith('/playlist')
+$('batch').hidden=$('hint').hidden=!list
+$('batch').className=only?'primary':''
+$('load').hidden=$('direct').hidden=only
+$('load').textContent=list?'זיהוי השיר הבודד בלבד':'זיהוי השיר ←'
+}
+$('url').oninput=modes
 $('fmt').onchange=()=>{$('tags').hidden=val('fmt')!='mp3';$('link').hidden=true}
-$('paste').onclick=async()=>{try{$('url').value=await navigator.clipboard.readText();reset()}catch{msg('אפשר להדביק באמצעות Ctrl+V')}}
+$('paste').onclick=async()=>{try{$('url').value=await navigator.clipboard.readText();modes()}catch{msg('אפשר להדביק באמצעות Ctrl+V')}}
 function sec(id){let t=val(id);if(!/^([0-9]+:)?[0-5]?[0-9]$/.test(t))throw Error('יש להזין דקות ושניות, לדוגמה 2:35');return t.split(':').reduce((a,b)=>60*a+Number(b),0)}
+$('batch').onclick=async()=>{
+let controller=new AbortController(),last
+let controls=document.querySelectorAll('button:not(#stop),input,select')
+controls.forEach(c=>c.disabled=true)
+$('stop').hidden=$('bar').hidden=false
+$('stop').onclick=()=>controller.abort()
+msg('טוען את רשימת השירים…')
+try{
+let r=await fetch(location.pathname,{method:'POST',signal:controller.signal,body:new URLSearchParams({op:'playlist',url:val('url'),fmt:val('fmt')})})
+if(!r.ok)throw Error(await r.text())
+let reader=r.body.pipeThrough(new TextDecoderStream()).getReader(),buf=''
+while(true){
+let {value,done}=await reader.read();if(done)break
+let lines=(buf+value).split('\n');buf=lines.pop()
+for(let line of lines){
+let x=last=JSON.parse(line)
+$('bar').max=x.total;$('bar').value=x.done?x.total:x.index-1
+msg((x.done?'נשמרו '+x.saved+' מתוך '+x.total+(x.text?'\nפריטים שלא נשמרו\n'+x.text:''):'מוריד '+x.index+' מתוך '+x.total+' · '+x.text+'\nנשמרו '+x.saved)+'\n'+x.folder)
+}}
+if(!last?.done)throw Error('החיבור נותק')
+}catch(e){msg((controller.signal.aborted?'ההורדה נעצרה':e.message)+(last?'\n'+last.folder:''))}
+finally{controls.forEach(c=>c.disabled=false);$('bar').removeAttribute('value');$('stop').hidden=$('bar').hidden=true}
+}
 async function job(op){
 let data=new URLSearchParams({op});for(let k of ['url','fmt','title','album','artist'])data.set(k,val(k))
 let controls=document.querySelectorAll('button,input,select')

@@ -83,6 +83,10 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		fail("יש להזין קישור תקין ליוטיוב")
 		return
 	}
+	if v("op") == "playlist" {
+		playlist(w, r, url)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Hour)
 	defer cancel()
 	dir, e := os.MkdirTemp("", "nigun")
