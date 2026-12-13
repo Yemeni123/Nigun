@@ -1,0 +1,42 @@
+<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ניגון • הורדה מיוטיוב</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 80% 0,#253342,transparent 55%),#10131b;color:#f5f7ff;font:16px "Segoe UI",Arial;margin:0;min-height:100vh}main{max-width:740px;margin:auto;padding:6vh 18px}header,.row{display:flex;align-items:center;gap:14px}header{justify-content:space-between;color:#abb5cc}b{color:#77efd2;font-size:25px}h1{font-size:clamp(28px,6vw,42px);margin:38px 0 10px;letter-spacing:-1px}p,label,footer{color:#b7c1d5}section{margin:26px 0 14px;background:#1b202c;border:1px solid #363e50;border-radius:24px;padding:24px;box-shadow:0 20px 55px #0003}input,select,button,a{font:inherit;color:inherit;border-radius:11px;padding:13px;border:1px solid #394153;background:#121722;min-width:0}input,select,label{width:100%;display:block}input,select,.row{margin-top:8px}input,select{color:white;outline-color:#73e8d2}button,a{cursor:pointer;font-weight:600;white-space:nowrap;background:#30394c;text-decoration:none}button:hover,a:hover{filter:brightness(1.18)}button:disabled{opacity:.55;cursor:wait}.primary{background:#77efd2;color:#102221;border:none}#url{margin:0}#load,#save{width:100%;margin-top:18px;font-size:18px}.line{border-top:1px solid #383e4d;margin:22px 0}img{width:128px;height:88px;object-fit:cover;border-radius:12px}details{margin-top:18px}summary{cursor:pointer;color:#bbcadf}#status{line-height:1.55;color:#80ead6}footer{font-size:13px;text-align:center;margin-top:32px}#direct{background:none;border:0;color:#aebfdf}progress{width:100%;accent-color:#77efd2} [hidden]{display:none!important}@media(max-width:530px){section{padding:16px}.row{gap:7px}.fields{display:block}label{margin-top:10px}img{width:80px;height:65px}}
+</style>
+<main><header><b>▥ &nbsp;ניגון</b><span>הורדה מיוטיוב &nbsp; / &nbsp; 02</span></header>
+<h1>איזה שיר להוריד?</h1><p>מדביקים קישור, בודקים את פרטי השיר ושומרים במחשב.</p>
+<section><label for=url>קישור לסרטון</label><div class=row><input id=url dir=ltr placeholder="https://youtu.be/…" type=url><button id=paste>הדבקה</button></div>
+<div class=row><label>פורמט ואיכות<select id=fmt><option value=mp3>MP3 · שמע 192 kbps</option><option value=best>MP4 · איכות מיטבית</option><option>1080</option><option>720</option><option>480</option><option>360</option></select></label></div>
+<button class=primary id=load>זיהוי השיר ←</button>
+<div id=editor hidden><div class=line></div>
+<div class=row><img id=art alt="עטיפת השיר"><label>שם השיר ושם הקובץ<input id=title dir=auto></label></div>
+<div class="row fields" id=tags><label>אמנים<input id=artist dir=auto></label><label>אלבום<input id=album dir=auto placeholder="אפשר להשלים ידנית"></label></div>
+<details id=cut><summary>חיתוך קטע</summary><div class=row><label>התחלה<input id=start dir=ltr value="0:00"></label><label>סיום<input id=end dir=ltr placeholder="3:30"></label></div></details>
+<button class=primary id=save>הורדה למחשב ↓</button></div>
+<button id=direct>פתיחת המקור הישיר בדפדפן ↗</button><a id=link hidden target=_blank rel=noreferrer>פתיחה ↗</a>
+<progress hidden id=bar></progress><div role=status id=status></div></section>
+<footer>מבוסס על מנהל ההורדות של מרדכי פ׳ &nbsp; • &nbsp; לשימוש בתוכן המותר להורדה</footer></main>
+<script>
+const $=id=>document.getElementById(id), val=id=>$(id).value.trim(),msg=t=>$('status').textContent=t
+for(let o of [...$('fmt').options].slice(2)){o.value=o.text;o.text='MP4 · עד '+o.value+'p'}
+function reset(){$('editor').hidden=$('link').hidden=true;$('load').hidden=false;msg('')}
+$('url').oninput=reset
+$('fmt').onchange=()=>{$('tags').hidden=val('fmt')!='mp3';$('link').hidden=true}
+$('paste').onclick=async()=>{try{$('url').value=await navigator.clipboard.readText();reset()}catch{msg('אפשר להדביק באמצעות Ctrl+V')}}
+function sec(id){let t=val(id);if(!/^([0-9]+:)?[0-5]?[0-9]$/.test(t))throw Error('יש להזין דקות ושניות, לדוגמה 2:35');return t.split(':').reduce((a,b)=>60*a+Number(b),0)}
+async function job(op){
+let data=new URLSearchParams({op});for(let k of ['url','fmt','title','album','artist'])data.set(k,val(k))
+let controls=document.querySelectorAll('button,input,select')
+try{
+if(op=='save'&&$('cut').open){data.set('start',sec('start'));data.set('end',sec('end'))}
+controls.forEach(c=>c.disabled=true);$('bar').hidden=false
+msg(op=='save'?'מוריד ומעבד את הקובץ…':'בודק את הקישור…')
+let r=await fetch(location.pathname,{method:'POST',body:data});if(!r.ok)throw Error(await r.text())
+if(op=='info'){let i=await r.json();$('art').src=i.Thumbnail;for(let k of ['Artist','Album','Track'])$(k=='Track'?'title':k.toLowerCase()).value=i[k]
+$('editor').hidden=false;$('load').hidden=true;msg('אפשר לערוך את הפרטים לפני השמירה. ב־MP3 התמונה והפרטים יוטמעו בקובץ.')}
+else if(op=='direct'){$('link').href=(await r.text()).trim();$('link').hidden=false;msg('הקישור מוביל לזרם המקורי, ללא המרה או תגיות.')}
+else{let b=await r.blob(),a=document.createElement('a'),h=r.headers.get('Content-Disposition')||''
+a.download=decodeURIComponent(h.split("''")[1]||h.split('filename=')[1]?.replaceAll('"','')||'Song');a.href=URL.createObjectURL(b);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);msg('הקובץ הועבר להורדות הדפדפן. '+a.download)}
+}catch(e){msg(e instanceof TypeError?'החיבור נותק. יש לפתוח את ניגון מחדש.':e.message)}finally{controls.forEach(c=>c.disabled=false);$('bar').hidden=true}}
+for(let k of ['load','direct','save'])$(k).onclick=()=>job(k=='load'?'info':k)
+setInterval(()=>fetch(location.pathname,{method:'PUT'}).catch(()=>{}),30000)
+</script></html>
